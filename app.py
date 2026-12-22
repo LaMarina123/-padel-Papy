@@ -254,7 +254,7 @@ logo_html = f"<img class='hero-logo' src='{logo_uri}' alt='logo'>" if logo_uri e
 st.markdown(
     "<div class='hero'>"
     + logo_html
-    + "<div><div class='hero-title'>Padel <span class='accent'>Addict</span> Papys</div>"
+    + "<div><div class='hero-title'>Padel <span class='accent'>Addict</span> Papi</div>"
     + f"<div class='hero-sub'>{LANGUAGES[st.session_state.lang]['subtitle']}</div></div>"
     + "</div>",
     unsafe_allow_html=True
