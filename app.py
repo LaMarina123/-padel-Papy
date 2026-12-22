@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 import streamlit as st
 from fpdf import FPDF
 
-st.set_page_config(page_title="Padel Addict", page_icon="🎾", layout="wide")
+st.set_page_config(page_title="Padel Addict Papys", page_icon="🎾", layout="wide")
 
 # --- CODE ADMINISTRATEUR ---
 ADMIN_CODE = "admin"
@@ -94,8 +94,8 @@ LANGUAGES = {
         "courts_available": "Nombre de terrains disponibles :",
         "rental_time": "Temps de location total :",
         "match_duration": "Durée d'une partie :",
-        "player_management": "🔒 Gestion de la Liste Padel Addict ({})",
-        "player_management_unlocked": "🔓 Gestion de la Liste Padel Addict ({})",
+        "player_management": "🔒 Gestion de la Liste Padel Addict Papys ({})",
+        "player_management_unlocked": "🔓 Gestion de la Liste Padel Addict Papys ({})",
         "admin_prompt": "Entrez le code administrateur pour modifier la liste :",
         "admin_placeholder": "Code admin...",
         "admin_unlock_btn": "🔑 Déverrouiller",
@@ -113,7 +113,7 @@ LANGUAGES = {
         "error_min_players": "❌ Il vous faut au moins {} joueurs sélectionnés pour remplir {} terrains (Actuellement : {}).",
         "error_too_many_excluded": "❌ Tour {} : Trop de joueurs exclus ({}). Il ne reste que {} joueurs actifs pour {} places nécessaires.",
         "warning_fallback": "⚠️ Contrainte forte sur le Tour {} : {} paire(s) déjà vue(s) au minimum.",
-        "pdf_title": "PADEL ADDICT - {}",
+        "pdf_title": "PADEL ADDICT PAPYS - {}",
         "pdf_time": "Heure",
         "pdf_court": "Terrain {}",
         "pdf_bench": "Joueurs au repos",
@@ -143,8 +143,8 @@ LANGUAGES = {
         "courts_available": "Number of available courts:",
         "rental_time": "Total rental time:",
         "match_duration": "Match duration:",
-        "player_management": "🔒 Padel Addict Player List Management ({})",
-        "player_management_unlocked": "🔓 Padel Addict Player List Management ({})",
+        "player_management": "🔒 Padel Addict Papys Player List Management ({})",
+        "player_management_unlocked": "🔓 Padel Addict Papys Player List Management ({})",
         "admin_prompt": "Enter admin code to edit the list:",
         "admin_placeholder": "Admin code...",
         "admin_unlock_btn": "🔑 Unlock",
@@ -162,7 +162,7 @@ LANGUAGES = {
         "error_min_players": "❌ You need at least {} selected players to fill {} courts (Currently: {}).",
         "error_too_many_excluded": "❌ Round {}: Too many excluded players ({}). Only {} active players left for {} spots needed.",
         "warning_fallback": "⚠️ Tight constraint on Round {}: minimum {} repeated pair(s) applied.",
-        "pdf_title": "PADEL ADDICT - {}",
+        "pdf_title": "PADEL ADDICT PAPYS - {}",
         "pdf_time": "Time",
         "pdf_court": "Court {}",
         "pdf_bench": "Resting players",
@@ -192,8 +192,8 @@ LANGUAGES = {
         "courts_available": "Número de pistas disponibles:",
         "rental_time": "Tiempo total de alquiler:",
         "match_duration": "Duración de un partido:",
-        "player_management": "🔒 Gestión de la Lista Padel Addict ({})",
-        "player_management_unlocked": "🔓 Gestión de la Lista Padel Addict ({})",
+        "player_management": "🔒 Gestión de la Lista Padel Addict Papys ({})",
+        "player_management_unlocked": "🔓 Gestión de la Lista Padel Addict Papys ({})",
         "admin_prompt": "Introduce el código de administrador para editar la lista:",
         "admin_placeholder": "Código admin...",
         "admin_unlock_btn": "🔑 Desbloquear",
@@ -211,7 +211,7 @@ LANGUAGES = {
         "error_min_players": "❌ Necesitas al menos {} jugadores seleccionados para llenar {} pistas (Actualmente: {}).",
         "error_too_many_excluded": "❌ Ronda {}: Demasiados jugadores excluidos ({}). Solo quedan {} jugadores activos para {} plazas necesarias.",
         "warning_fallback": "⚠️ Restricción fuerte en la Ronda {}: se aplicó un mínimo de {} pareja(s) repetida(s).",
-        "pdf_title": "PADEL ADDICT - {}",
+        "pdf_title": "PADEL ADDICT PAPYS - {}",
         "pdf_time": "Hora",
         "pdf_court": "Pista {}",
         "pdf_bench": "Jugadores en descanso",
@@ -253,7 +253,7 @@ logo_html = f"<img class='hero-logo' src='{logo_uri}' alt='logo'>" if logo_uri e
 st.markdown(
     "<div class='hero'>"
     + logo_html
-    + "<div><div class='hero-title'>Padel <span class='accent'>Addict</span></div>"
+    + "<div><div class='hero-title'>Padel <span class='accent'>Addict</span> Papys</div>"
     + f"<div class='hero-sub'>{LANGUAGES[st.session_state.lang]['subtitle']}</div></div>"
     + "</div>",
     unsafe_allow_html=True
