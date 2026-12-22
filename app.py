@@ -260,20 +260,6 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-col_fr, col_en, col_es, _col_vide = st.columns([1, 1, 1, 3])
-with col_fr:
-    if st.button("🇫🇷 Français", use_container_width=True, type="primary" if st.session_state.lang == "Français" else "secondary", key="btn_lang_fr"):
-        st.session_state.lang = "Français"
-        st.rerun()
-with col_en:
-    if st.button("🇬🇧 English", use_container_width=True, type="primary" if st.session_state.lang == "English" else "secondary", key="btn_lang_en"):
-        st.session_state.lang = "English"
-        st.rerun()
-with col_es:
-    if st.button("🇪🇸 Español", use_container_width=True, type="primary" if st.session_state.lang == "Español" else "secondary", key="btn_lang_es"):
-        st.session_state.lang = "Español"
-        st.rerun()
-
 # --- GESTION DU FICHIER DE SAUVEGARDE ---
 DB_FILE = "players_list.txt"
 
