@@ -24,7 +24,7 @@ st.markdown("""
     .hero-ball { flex: 0 0 64px; height: 64px; border-radius: 50%; background: #BEF264;
                  display: flex; align-items: center; justify-content: center; font-size: 2rem;
                  box-shadow: 0 0 22px rgba(190, 242, 100, 0.55); }
-    .hero-logo { height: 64px; border-radius: 12px; background: #FFFFFF; padding: 4px; }
+    .hero-logo { height: 110px; width: auto; flex: 0 0 auto; border-radius: 14px; position: relative; z-index: 1; }
     .hero-title { font-size: 2.3rem; font-weight: 800; color: #FFFFFF; line-height: 1.1; letter-spacing: -0.02em; }
     .hero-title .accent { color: #BEF264; }
     .hero-sub { color: #9CA3AF; font-size: 0.95rem; margin-top: 0.3rem; }
@@ -129,7 +129,7 @@ LANGUAGES = {
         "bench_label": "⏳ <b>Sur le banc pour ce tour :</b> ",
         "stats_expander": "📊 Vérifier l'équilibre des temps de repos par joueur",
         "pause_unit": "pause(s)",
-        "logo_info": "💡 Placez 'logo.png' dans Téléchargements."
+        "logo_info": "💡 Placez 'logo-padell-papy.png' à côté de app.py."
     },
     "English": {
         "subtitle": "Smart Match Manager & Generator",
@@ -178,7 +178,7 @@ LANGUAGES = {
         "bench_label": "⏳ <b>On the bench for this round:</b> ",
         "stats_expander": "📊 Check bench balance per player",
         "pause_unit": "rest(s)",
-        "logo_info": "💡 Place 'logo.png' in Downloads."
+        "logo_info": "💡 Place 'logo-padell-papy.png' next to app.py."
     },
     "Español": {
         "subtitle": "Gestor y Generador Inteligente de Partidos",
@@ -227,7 +227,7 @@ LANGUAGES = {
         "bench_label": "⏳ <b>En el banquillo para esta ronda:</b> ",
         "stats_expander": "📊 Comprobar el equilibrio de descansos por jugador",
         "pause_unit": "descanso(s)",
-        "logo_info": "💡 Coloca 'logo.png' en Descargas."
+        "logo_info": "💡 Coloca 'logo-padell-papy.png' junto a app.py."
     }
 }
 
@@ -239,7 +239,8 @@ if "admin_unlocked" not in st.session_state:
     st.session_state.admin_unlocked = False
 
 def logo_data_uri():
-    for chemin_logo in (os.path.expanduser("~/Downloads/logo.png"), "logo.png"):
+    dossier_app = os.path.dirname(os.path.abspath(__file__))
+    for chemin_logo in (os.path.join(dossier_app, "logo-padell-papy.png"),):
         if os.path.exists(chemin_logo):
             try:
                 with open(chemin_logo, "rb") as f_logo:
