@@ -1,4 +1,5 @@
 import os
+import json
 import base64
 import html
 import random
@@ -106,6 +107,7 @@ LANGUAGES = {
         "del_placeholder": "-- Sélectionner un joueur à retirer --",
         "del_btn": "🗑️ Supprimer la sélection ({})",
         "del_list_title": "**Liste complète ({}) : cochez les joueurs à supprimer**",
+        "level_label": "Niveau",
         "select_today": "🎯 Sélectionnez les joueurs présents aujourd'hui ({}) :",
         "select_placeholder": "Choisissez les joueurs...",
         "exclude_expander": "🚫 Exclure un ou plusieurs joueurs d'un tour précis (Optionnel)",
@@ -156,6 +158,7 @@ LANGUAGES = {
         "del_placeholder": "-- Select a player to remove --",
         "del_btn": "🗑️ Delete selected ({})",
         "del_list_title": "**Full list ({}): tick the players to remove**",
+        "level_label": "Level",
         "select_today": "🎯 Select players present today ({}):",
         "select_placeholder": "Choose players...",
         "exclude_expander": "🚫 Exclude one or more players from a specific round (Optional)",
@@ -206,6 +209,7 @@ LANGUAGES = {
         "del_placeholder": "-- Seleccionar un jugador para eliminar --",
         "del_btn": "🗑️ Eliminar selección ({})",
         "del_list_title": "**Lista completa ({}): marca los jugadores a eliminar**",
+        "level_label": "Nivel",
         "select_today": "🎯 Selecciona los jugadores presentes hoy ({}):",
         "select_placeholder": "Elige los jugadores...",
         "exclude_expander": "🚫 Excluir a uno o más jugadores de una ronda específica (Opcional)",
@@ -288,6 +292,22 @@ def save_players(players_list):
         for player in sorted(players_list):
             f.write(f"{player}\n")
 
+LEVELS_FILE = "players_levels.json"
+
+def load_levels():
+    try:
+        with open(LEVELS_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+def save_levels(levels):
+    with open(LEVELS_FILE, "w", encoding="utf-8") as f:
+        json.dump(levels, f, ensure_ascii=False, indent=2)
+
+if "levels" not in st.session_state:
+    st.session_state.levels = load_levels()
+
 if "players" not in st.session_state:
     st.session_state.players = load_players()
 
@@ -363,12 +383,33 @@ with tab_session:
                             st.rerun()
 
                 st.markdown(t["del_list_title"].format(len(st.session_state.players)))
-                cols_del = st.columns(3)
+                cols_del = st.columns(2)
                 to_delete = []
+                levels_changed = False
                 for idx, name in enumerate(sorted(st.session_state.players, key=str.lower)):
-                    with cols_del[idx % 3]:
-                        if st.checkbox(name, key=f"chk_del_{name}"):
-                            to_delete.append(name)
+                    with cols_del[idx % 2]:
+                        col_name, col_level = st.columns([3, 2])
+                        with col_name:
+                            if st.checkbox(name, key=f"chk_del_{name}"):
+                                to_delete.append(name)
+                        with col_level:
+                            current = st.session_state.levels.get(name)
+                            level = st.selectbox(
+                                f"{t['level_label']} {name}",
+                                [None, 1, 2, 3, 4, 5],
+                                index=current or 0,
+                                format_func=lambda v: f"{t['level_label']} {v or '-'}",
+                                label_visibility="collapsed",
+                                key=f"level_{name}"
+                            )
+                            if level != current:
+                                if level is None:
+                                    st.session_state.levels.pop(name, None)
+                                else:
+                                    st.session_state.levels[name] = level
+                                levels_changed = True
+                if levels_changed:
+                    save_levels(st.session_state.levels)
 
                 if st.button(t["del_btn"].format(len(to_delete)), use_container_width=True, disabled=not to_delete, key="btn_del_player"):
                     st.session_state.players = [p for p in st.session_state.players if p not in to_delete]
@@ -379,6 +420,8 @@ with tab_session:
                             st.session_state[k] = [p for p in st.session_state[k] if p not in to_delete]
                     for name in to_delete:
                         del st.session_state[f"chk_del_{name}"]
+                        st.session_state.levels.pop(name, None)
+                    save_levels(st.session_state.levels)
                     st.rerun()
 
                 if st.button(t["admin_lock_btn"], use_container_width=True, key="btn_admin_lock"):
@@ -500,18 +543,29 @@ def run_rotation():
         best_courts = None
         min_duplicates = float("inf")
 
+        levels = st.session_state.levels
+        def level_of(p):
+            return levels.get(p, 3)  # joueur sans niveau = 3
+
         for _ in range(3000):
+            # Les plus forts sur le terrain 1, puis les suivants ; hasard entre joueurs de même niveau
             random.shuffle(round_players)
+            ranked = sorted(round_players, key=level_of, reverse=True)
             temp_courts = []
             duplicates = 0
-            
+
             for c in range(court_count):
-                idx = c * 4
-                p1, p2, p3, p4 = round_players[idx:idx+4]
-                if p2 in partner_history[p1]:
-                    duplicates += 1
-                if p4 in partner_history[p3]:
-                    duplicates += 1
+                a1, a2, a3, a4 = ranked[c * 4:c * 4 + 4]
+                splits = [((a1, a2), (a3, a4)), ((a1, a3), (a2, a4)), ((a1, a4), (a2, a3))]
+                random.shuffle(splits)
+
+                def split_score(split):
+                    repeats = sum(1 for x, y in split if y in partner_history[x])
+                    gap = sum(abs(level_of(x) - level_of(y)) for x, y in split)
+                    return (repeats, gap)
+
+                (p1, p2), (p3, p4) = min(splits, key=split_score)
+                duplicates += split_score(((p1, p2), (p3, p4)))[0]
                 temp_courts.append({
                     "court": c + 1,
                     "t1": [p1, p2],
