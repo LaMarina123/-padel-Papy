@@ -122,6 +122,9 @@ LANGUAGES = {
         "pdf_bench": "Joueurs au repos",
         "pdf_tour": "TOUR",
         "btn_generate": "🎲 Générer les Matchs",
+        "btn_validate": "✅ Valider les matchs (historique)",
+        "btn_validated": "✔️ Matchs enregistrés dans l'historique",
+        "validate_hint": "Le tirage n'entre dans l'historique qu'après validation.",
         "btn_reset": "🔄 Réinitialiser les Tirages",
         "btn_download": "📥 Télécharger le Planning (PDF)",
         "pdf_filename": "Planning_Padel_Addict.pdf",
@@ -173,6 +176,9 @@ LANGUAGES = {
         "pdf_bench": "Resting players",
         "pdf_tour": "ROUND",
         "btn_generate": "🎲 Generate Matches",
+        "btn_validate": "✅ Confirm matches (history)",
+        "btn_validated": "✔️ Matches saved to history",
+        "validate_hint": "The draw is only added to history once confirmed.",
         "btn_reset": "🔄 Reset Draws",
         "btn_download": "📥 Download Schedule (PDF)",
         "pdf_filename": "Padel_Addict_Schedule.pdf",
@@ -224,6 +230,9 @@ LANGUAGES = {
         "pdf_bench": "Jugadores en descanso",
         "pdf_tour": "RONDA",
         "btn_generate": "🎲 Generar Partidos",
+        "btn_validate": "✅ Validar partidos (historial)",
+        "btn_validated": "✔️ Partidos guardados en el historial",
+        "validate_hint": "El sorteo solo entra en el historial tras validarlo.",
         "btn_reset": "🔄 Reiniciar Sorteos",
         "btn_download": "📥 Descargar Horario (PDF)",
         "pdf_filename": "Horario_Padel_Addict.pdf",
@@ -354,6 +363,12 @@ if "rounds_results" not in st.session_state:
 if "bench_stats" not in st.session_state:
     st.session_state.bench_stats = None
 
+if "rounds_date" not in st.session_state:
+    st.session_state.rounds_date = None
+
+if "rounds_validated" not in st.session_state:
+    st.session_state.rounds_validated = False
+
 tab_session, tab_matchs = st.tabs([
     LANGUAGES[st.session_state.lang]["tab_session"],
     LANGUAGES[st.session_state.lang]["tab_matchs"],
@@ -372,10 +387,10 @@ with tab_session:
         with col_d2:
             start_time = st.time_input(t["start_time"], value=datetime.strptime("09:00", "%H:%M").time(), step=600, key="ti_start_time")
 
-        court_count = st.selectbox(t["courts_available"], [1, 2, 3, 4], index=1, key="sb_court_count")
+        court_count = st.selectbox(t["courts_available"], [1, 2, 3, 4], index=3, key="sb_court_count")
         total_time_str = st.selectbox(t["rental_time"], ["1h30 (90 min)", "2h00 (120 min)"], index=0, key="sb_total_time")
         total_time = 90 if "90" in total_time_str else 120
-        match_time = st.selectbox(t["match_duration"], [20, 30, 60, 90], index=0, key="sb_match_time")
+        match_time = st.selectbox(t["match_duration"], [20, 30, 60, 90], index=3, key="sb_match_time")
 
 
     with col_players:
@@ -649,7 +664,13 @@ def run_rotation():
 
     st.session_state.rounds_results = rounds
     st.session_state.bench_stats = bench_count
-    save_history(date_key, rounds)
+    # L'historique n'est écrit qu'à la validation (voir validate_matches)
+    st.session_state.rounds_date = date_key
+    st.session_state.rounds_validated = False
+
+def validate_matches():
+    save_history(st.session_state.rounds_date, st.session_state.rounds_results)
+    st.session_state.rounds_validated = True
 
 def encode_latin1(text):
     return text.encode("latin-1", "replace").decode("latin-1")
@@ -788,6 +809,18 @@ with tab_matchs:
                     mime="application/pdf",
                     use_container_width=True
                 )
+
+        validated = st.session_state.rounds_validated
+        st.button(
+            t["btn_validated"] if validated else t["btn_validate"],
+            on_click=validate_matches,
+            disabled=validated,
+            use_container_width=True,
+            type="secondary" if validated else "primary",
+            key="btn_validate_matches"
+        )
+        if not validated:
+            st.caption(t["validate_hint"])
 
         if st.session_state.bench_stats:
             with st.expander(t["stats_expander"], expanded=False):
