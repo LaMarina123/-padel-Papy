@@ -104,7 +104,8 @@ LANGUAGES = {
         "add_placeholder": "Nom du joueur...",
         "add_btn": "➕ Ajouter",
         "del_placeholder": "-- Sélectionner un joueur à retirer --",
-        "del_btn": "🗑️ Supprimer",
+        "del_btn": "🗑️ Supprimer la sélection ({})",
+        "del_list_title": "**Liste complète ({}) : cochez les joueurs à supprimer**",
         "select_today": "🎯 Sélectionnez les joueurs présents aujourd'hui ({}) :",
         "select_placeholder": "Choisissez les joueurs...",
         "exclude_expander": "🚫 Exclure un ou plusieurs joueurs d'un tour précis (Optionnel)",
@@ -153,7 +154,8 @@ LANGUAGES = {
         "add_placeholder": "Player name...",
         "add_btn": "➕ Add",
         "del_placeholder": "-- Select a player to remove --",
-        "del_btn": "🗑️ Delete",
+        "del_btn": "🗑️ Delete selected ({})",
+        "del_list_title": "**Full list ({}): tick the players to remove**",
         "select_today": "🎯 Select players present today ({}):",
         "select_placeholder": "Choose players...",
         "exclude_expander": "🚫 Exclude one or more players from a specific round (Optional)",
@@ -202,7 +204,8 @@ LANGUAGES = {
         "add_placeholder": "Nombre del jugador...",
         "add_btn": "➕ Añadir",
         "del_placeholder": "-- Seleccionar un jugador para eliminar --",
-        "del_btn": "🗑️ Eliminar",
+        "del_btn": "🗑️ Eliminar selección ({})",
+        "del_list_title": "**Lista completa ({}): marca los jugadores a eliminar**",
         "select_today": "🎯 Selecciona los jugadores presentes hoy ({}):",
         "select_placeholder": "Elige los jugadores...",
         "exclude_expander": "🚫 Excluir a uno o más jugadores de una ronda específica (Opcional)",
@@ -359,16 +362,25 @@ with tab_session:
                             save_players(st.session_state.players)
                             st.rerun()
 
-                col_del_select, col_del_btn = st.columns([3, 1])
-                with col_del_select:
-                    player_to_delete = st.selectbox(t["del_placeholder"], [t["del_placeholder"]] + sorted(st.session_state.players), label_visibility="collapsed", key="sb_del_player")
-                with col_del_btn:
-                    if st.button(t["del_btn"], use_container_width=True, type="secondary", key="btn_del_player"):
-                        if player_to_delete and player_to_delete != t["del_placeholder"]:
-                            st.session_state.players.remove(player_to_delete)
-                            save_players(st.session_state.players)
-                            st.rerun()
-            
+                st.markdown(t["del_list_title"].format(len(st.session_state.players)))
+                cols_del = st.columns(3)
+                to_delete = []
+                for idx, name in enumerate(sorted(st.session_state.players, key=str.lower)):
+                    with cols_del[idx % 3]:
+                        if st.checkbox(name, key=f"chk_del_{name}"):
+                            to_delete.append(name)
+
+                if st.button(t["del_btn"].format(len(to_delete)), use_container_width=True, disabled=not to_delete, key="btn_del_player"):
+                    st.session_state.players = [p for p in st.session_state.players if p not in to_delete]
+                    save_players(st.session_state.players)
+                    # Retirer aussi les joueurs supprimés des sélections en cours
+                    for k in list(st.session_state.keys()):
+                        if k == "ms_players_today" or str(k).startswith("excl_round_"):
+                            st.session_state[k] = [p for p in st.session_state[k] if p not in to_delete]
+                    for name in to_delete:
+                        del st.session_state[f"chk_del_{name}"]
+                    st.rerun()
+
                 if st.button(t["admin_lock_btn"], use_container_width=True, key="btn_admin_lock"):
                     st.session_state.admin_unlocked = False
                     st.rerun()
