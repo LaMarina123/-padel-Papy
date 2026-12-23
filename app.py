@@ -305,6 +305,43 @@ def save_levels(levels):
     with open(LEVELS_FILE, "w", encoding="utf-8") as f:
         json.dump(levels, f, ensure_ascii=False, indent=2)
 
+# --- HISTORIQUE DES 3 DERNIÈRES SESSIONS DE JEU ---
+HISTORY_FILE = "match_history.json"
+
+def load_history():
+    try:
+        with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+def save_history(date_key, rounds):
+    # Un nouveau tirage à la même date remplace le précédent
+    history = load_history()
+    history[date_key] = [[[c["t1"], c["t2"]] for c in r["courts"]] for r in rounds]
+    # On garde la date tirée et les 3 sessions les plus récentes
+    keep = set(sorted(history)[-3:]) | {date_key} | set(sorted(d for d in history if d < date_key)[-3:])
+    with open(HISTORY_FILE, "w", encoding="utf-8") as f:
+        json.dump({d: history[d] for d in sorted(keep)}, f, ensure_ascii=False)
+
+def recent_pairs(date_key):
+    # Partenaires et joueurs d'un même terrain lors des 3 sessions précédentes
+    history = load_history()
+    partners, court_mates = {}, {}
+    previous = sorted((d for d in history if d < date_key), reverse=True)[:3]
+    for weight, day in zip((3, 2, 1), previous):  # la plus récente compte le plus
+        for round_courts in history[day]:
+            for t1, t2 in round_courts:
+                for team in (t1, t2):
+                    key = frozenset(team)
+                    partners[key] = partners.get(key, 0) + weight
+                four = t1 + t2
+                for i, x in enumerate(four):
+                    for y in four[i + 1:]:
+                        key = frozenset((x, y))
+                        court_mates[key] = court_mates.get(key, 0) + weight
+    return partners, court_mates
+
 if "levels" not in st.session_state:
     st.session_state.levels = load_levels()
 
@@ -481,6 +518,8 @@ def run_rotation():
     bench_pair_history = {p: {other: 0 for other in selected_players} for p in selected_players}
     partner_history = {p: set() for p in selected_players}
     last_bench = set()
+    date_key = session_date.isoformat()
+    recent_partners, recent_court = recent_pairs(date_key)
     current_dt = datetime.combine(session_date, start_time)
 
     for r in range(1, total_rounds + 1):
@@ -542,6 +581,7 @@ def run_rotation():
 
         best_courts = None
         min_duplicates = float("inf")
+        best_score = (float("inf"), float("inf"))
 
         levels = st.session_state.levels
         def level_of(p):
@@ -553,6 +593,7 @@ def run_rotation():
             ranked = sorted(round_players, key=level_of, reverse=True)
             temp_courts = []
             duplicates = 0
+            recent = 0
 
             for c in range(court_count):
                 a1, a2, a3, a4 = ranked[c * 4:c * 4 + 4]
@@ -562,20 +603,28 @@ def run_rotation():
                 def split_score(split):
                     repeats = sum(1 for x, y in split if y in partner_history[x])
                     gap = sum(abs(level_of(x) - level_of(y)) for x, y in split)
-                    return (repeats, gap)
+                    old = sum(recent_partners.get(frozenset(team), 0) for team in split)
+                    return (repeats, old, gap)
 
                 (p1, p2), (p3, p4) = min(splits, key=split_score)
-                duplicates += split_score(((p1, p2), (p3, p4)))[0]
+                repeats, old, _ = split_score(((p1, p2), (p3, p4)))
+                duplicates += repeats
+                four = (p1, p2, p3, p4)
+                recent += 10 * old + sum(
+                    recent_court.get(frozenset((x, y)), 0)
+                    for i, x in enumerate(four) for y in four[i + 1:]
+                )
                 temp_courts.append({
                     "court": c + 1,
                     "t1": [p1, p2],
                     "t2": [p3, p4]
                 })
 
-            if duplicates < min_duplicates:
+            if (duplicates, recent) < best_score:
+                best_score = (duplicates, recent)
                 min_duplicates = duplicates
                 best_courts = temp_courts
-                if min_duplicates == 0:
+                if best_score == (0, 0):
                     break
 
         if min_duplicates > 0:
@@ -600,6 +649,7 @@ def run_rotation():
 
     st.session_state.rounds_results = rounds
     st.session_state.bench_stats = bench_count
+    save_history(date_key, rounds)
 
 def encode_latin1(text):
     return text.encode("latin-1", "replace").decode("latin-1")
