@@ -421,7 +421,7 @@ if "rounds_validated" not in st.session_state:
 
 # --- MODE D'EMPLOI ---
 guide_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mode-emploi.pdf")
-if os.path.exists(guide_path):
+if st.session_state.admin_unlocked and os.path.exists(guide_path):
     with open(guide_path, "rb") as f_guide:
         st.download_button(
             LANGUAGES[st.session_state.lang]["btn_guide"],
