@@ -122,6 +122,11 @@ LANGUAGES = {
         "pdf_bench": "Joueurs au repos",
         "pdf_tour": "TOUR",
         "btn_generate": "🎲 Générer les Matchs",
+        "incomp_title": "**🚫 Équipes incompatibles ({})**",
+        "incomp_p1": "Joueur 1",
+        "incomp_p2": "Joueur 2",
+        "incomp_add": "➕ Ajouter la paire",
+        "warning_incomp": "⚠️ Tour {} : impossible de séparer {} paire(s) incompatible(s).",
         "btn_validate": "✅ Valider les matchs (historique)",
         "btn_validated": "✔️ Matchs enregistrés dans l'historique",
         "validate_hint": "Le tirage n'entre dans l'historique qu'après validation.",
@@ -176,6 +181,11 @@ LANGUAGES = {
         "pdf_bench": "Resting players",
         "pdf_tour": "ROUND",
         "btn_generate": "🎲 Generate Matches",
+        "incomp_title": "**🚫 Incompatible teams ({})**",
+        "incomp_p1": "Player 1",
+        "incomp_p2": "Player 2",
+        "incomp_add": "➕ Add pair",
+        "warning_incomp": "⚠️ Round {}: could not separate {} incompatible pair(s).",
         "btn_validate": "✅ Confirm matches (history)",
         "btn_validated": "✔️ Matches saved to history",
         "validate_hint": "The draw is only added to history once confirmed.",
@@ -230,6 +240,11 @@ LANGUAGES = {
         "pdf_bench": "Jugadores en descanso",
         "pdf_tour": "RONDA",
         "btn_generate": "🎲 Generar Partidos",
+        "incomp_title": "**🚫 Equipos incompatibles ({})**",
+        "incomp_p1": "Jugador 1",
+        "incomp_p2": "Jugador 2",
+        "incomp_add": "➕ Añadir pareja",
+        "warning_incomp": "⚠️ Ronda {}: no se pudo separar {} pareja(s) incompatible(s).",
         "btn_validate": "✅ Validar partidos (historial)",
         "btn_validated": "✔️ Partidos guardados en el historial",
         "validate_hint": "El sorteo solo entra en el historial tras validarlo.",
@@ -314,6 +329,35 @@ def save_levels(levels):
     with open(LEVELS_FILE, "w", encoding="utf-8") as f:
         json.dump(levels, f, ensure_ascii=False, indent=2)
 
+# --- PAIRES INCOMPATIBLES (jamais dans la même équipe) ---
+INCOMP_FILE = "incompatible_pairs.json"
+
+def load_incompatibles():
+    try:
+        with open(INCOMP_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return []
+
+def save_incompatibles(pairs):
+    with open(INCOMP_FILE, "w", encoding="utf-8") as f:
+        json.dump(pairs, f, ensure_ascii=False, indent=2)
+
+def add_incompatible():
+    a = st.session_state.get("incomp_a")
+    b = st.session_state.get("incomp_b")
+    if a and b and a != b:
+        pair = sorted([a, b])
+        if pair not in st.session_state.incompatibles:
+            st.session_state.incompatibles.append(pair)
+            save_incompatibles(st.session_state.incompatibles)
+        st.session_state.incomp_a = None
+        st.session_state.incomp_b = None
+
+def remove_incompatible(pair):
+    st.session_state.incompatibles.remove(pair)
+    save_incompatibles(st.session_state.incompatibles)
+
 # --- HISTORIQUE DES 3 DERNIÈRES SESSIONS DE JEU ---
 HISTORY_FILE = "match_history.json"
 
@@ -353,6 +397,9 @@ def recent_pairs(date_key):
 
 if "levels" not in st.session_state:
     st.session_state.levels = load_levels()
+
+if "incompatibles" not in st.session_state:
+    st.session_state.incompatibles = load_incompatibles()
 
 if "players" not in st.session_state:
     st.session_state.players = load_players()
@@ -474,7 +521,29 @@ with tab_session:
                         del st.session_state[f"chk_del_{name}"]
                         st.session_state.levels.pop(name, None)
                     save_levels(st.session_state.levels)
+                    st.session_state.incompatibles = [
+                        pair for pair in st.session_state.incompatibles if not set(pair) & set(to_delete)
+                    ]
+                    save_incompatibles(st.session_state.incompatibles)
+                    st.session_state.pop("incomp_a", None)
+                    st.session_state.pop("incomp_b", None)
                     st.rerun()
+
+                st.markdown(t["incomp_title"].format(len(st.session_state.incompatibles)))
+                col_a, col_b = st.columns(2)
+                noms = sorted(st.session_state.players, key=str.lower)
+                with col_a:
+                    first = st.selectbox(t["incomp_p1"], noms, index=None, placeholder="...", key="incomp_a")
+                with col_b:
+                    second = st.selectbox(t["incomp_p2"], [n for n in noms if n != first], index=None, placeholder="...", key="incomp_b")
+                st.button(t["incomp_add"], on_click=add_incompatible, disabled=not (first and second),
+                          use_container_width=True, key="btn_add_incomp")
+                for pair in st.session_state.incompatibles:
+                    col_pair, col_rm = st.columns([4, 1])
+                    with col_pair:
+                        st.write(f"{pair[0]} ✖ {pair[1]}")
+                    with col_rm:
+                        st.button("🗑️", on_click=remove_incompatible, args=(pair,), key=f"rm_incomp_{pair[0]}_{pair[1]}")
 
                 if st.button(t["admin_lock_btn"], use_container_width=True, key="btn_admin_lock"):
                     st.session_state.admin_unlocked = False
@@ -536,6 +605,7 @@ def run_rotation():
     date_key = session_date.isoformat()
     recent_partners, recent_court = recent_pairs(date_key)
     current_dt = datetime.combine(session_date, start_time)
+    forbidden = {frozenset(pair) for pair in st.session_state.incompatibles}
 
     for r in range(1, total_rounds + 1):
         round_time_str = current_dt.strftime("%H:%M")
@@ -596,17 +666,21 @@ def run_rotation():
 
         best_courts = None
         min_duplicates = float("inf")
-        best_score = (float("inf"), float("inf"))
+        best_score = (float("inf"), float("inf"), float("inf"))
 
         levels = st.session_state.levels
         def level_of(p):
             return levels.get(p, 3)  # joueur sans niveau = 3
 
-        for _ in range(3000):
+        for attempt in range(3000):
             # Les plus forts sur le terrain 1, puis les suivants ; hasard entre joueurs de même niveau
             random.shuffle(round_players)
             ranked = sorted(round_players, key=level_of, reverse=True)
+            # Si les niveaux empêchent de séparer une paire incompatible, on mélange les terrains
+            if attempt >= 1500 and best_score[0] > 0:
+                ranked = list(round_players)
             temp_courts = []
+            clashes = 0
             duplicates = 0
             recent = 0
 
@@ -619,10 +693,12 @@ def run_rotation():
                     repeats = sum(1 for x, y in split if y in partner_history[x])
                     gap = sum(abs(level_of(x) - level_of(y)) for x, y in split)
                     old = sum(recent_partners.get(frozenset(team), 0) for team in split)
-                    return (repeats, old, gap)
+                    clash = sum(1 for team in split if frozenset(team) in forbidden)
+                    return (clash, repeats, old, gap)
 
                 (p1, p2), (p3, p4) = min(splits, key=split_score)
-                repeats, old, _ = split_score(((p1, p2), (p3, p4)))
+                clash, repeats, old, _ = split_score(((p1, p2), (p3, p4)))
+                clashes += clash
                 duplicates += repeats
                 four = (p1, p2, p3, p4)
                 recent += 10 * old + sum(
@@ -635,12 +711,15 @@ def run_rotation():
                     "t2": [p3, p4]
                 })
 
-            if (duplicates, recent) < best_score:
-                best_score = (duplicates, recent)
+            if (clashes, duplicates, recent) < best_score:
+                best_score = (clashes, duplicates, recent)
                 min_duplicates = duplicates
                 best_courts = temp_courts
-                if best_score == (0, 0):
+                if best_score == (0, 0, 0):
                     break
+
+        if best_score[0] > 0:
+            st.warning(t["warning_incomp"].format(r, best_score[0]))
 
         if min_duplicates > 0:
             st.warning(t["warning_fallback"].format(r, min_duplicates))
