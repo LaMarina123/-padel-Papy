@@ -122,6 +122,7 @@ LANGUAGES = {
         "pdf_bench": "Joueurs au repos",
         "pdf_tour": "TOUR",
         "btn_generate": "🎲 Générer les Matchs",
+        "btn_guide": "📖 Mode d'emploi (PDF)",
         "incomp_title": "**🚫 Équipes incompatibles ({})**",
         "incomp_p1": "Joueur 1",
         "incomp_p2": "Joueur 2",
@@ -181,6 +182,7 @@ LANGUAGES = {
         "pdf_bench": "Resting players",
         "pdf_tour": "ROUND",
         "btn_generate": "🎲 Generate Matches",
+        "btn_guide": "📖 User guide (PDF, in French)",
         "incomp_title": "**🚫 Incompatible teams ({})**",
         "incomp_p1": "Player 1",
         "incomp_p2": "Player 2",
@@ -240,6 +242,7 @@ LANGUAGES = {
         "pdf_bench": "Jugadores en descanso",
         "pdf_tour": "RONDA",
         "btn_generate": "🎲 Generar Partidos",
+        "btn_guide": "📖 Manual de uso (PDF, en francés)",
         "incomp_title": "**🚫 Equipos incompatibles ({})**",
         "incomp_p1": "Jugador 1",
         "incomp_p2": "Jugador 2",
@@ -415,6 +418,18 @@ if "rounds_date" not in st.session_state:
 
 if "rounds_validated" not in st.session_state:
     st.session_state.rounds_validated = False
+
+# --- MODE D'EMPLOI ---
+guide_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mode-emploi.pdf")
+if os.path.exists(guide_path):
+    with open(guide_path, "rb") as f_guide:
+        st.download_button(
+            LANGUAGES[st.session_state.lang]["btn_guide"],
+            data=f_guide.read(),
+            file_name="mode-emploi-padel-addict.pdf",
+            mime="application/pdf",
+            key="btn_guide"
+        )
 
 tab_session, tab_matchs = st.tabs([
     LANGUAGES[st.session_state.lang]["tab_session"],
